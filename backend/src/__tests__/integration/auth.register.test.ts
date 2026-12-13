@@ -1,5 +1,6 @@
 import request from "supertest";
 import app from "../../app.js";
+import { findSetCookie } from "../helpers/cookies.js";
 
 describe("POST /api/auth/register (Integration)", () => {
   const validPayload = {
@@ -8,7 +9,7 @@ describe("POST /api/auth/register (Integration)", () => {
     password: "password123",
   };
 
-  it("should return 201 and accessToken on valid registration data", async () => {
+  it("should return 201, user data (no tokens in JSON) and httpOnly auth cookies", async () => {
     const response = await request(app)
       .post("/api/auth/register")
       .send(validPayload);
@@ -22,10 +23,26 @@ describe("POST /api/auth/register (Integration)", () => {
       role: "USER",
     });
     expect(typeof response.body.data.id).toBe("string");
-    expect(typeof response.body.data.accessToken).toBe("string");
-    expect(typeof response.body.data.refreshToken).toBe("string");
+    // Tokens must NOT be returned in the JSON body — only as cookies.
+    expect(response.body.data).not.toHaveProperty("accessToken");
+    expect(response.body.data).not.toHaveProperty("refreshToken");
     expect(response.body.data).not.toHaveProperty("passwordHash");
     expect(response.body.data).not.toHaveProperty("password");
+
+    const cookies = response.headers["set-cookie"] as string[] | undefined;
+    expect(cookies).toBeDefined();
+    expect(findSetCookie(cookies, "accessToken")).toContain("accessToken=");
+    expect(findSetCookie(cookies, "refreshToken")).toContain("refreshToken=");
+
+    const accessCookie = findSetCookie(cookies, "accessToken") ?? "";
+    expect(accessCookie).toContain("HttpOnly");
+    expect(accessCookie).toContain("SameSite=Strict");
+    expect(accessCookie).toContain("Max-Age=900");
+
+    const refreshCookie = findSetCookie(cookies, "refreshToken") ?? "";
+    expect(refreshCookie).toContain("HttpOnly");
+    expect(refreshCookie).toContain("SameSite=Strict");
+    expect(refreshCookie).toContain("Max-Age=604800"); // 7 days
   });
 
   it("should return 409 when email already exists", async () => {

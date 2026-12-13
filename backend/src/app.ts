@@ -1,6 +1,8 @@
 import express from "express";
 import cors from "cors";
+import cookieParser from "cookie-parser";
 import helmet from "helmet";
+import { EnvConfig } from "./config/.env.js";
 import { prisma } from "./lib/prisma.js";
 import { authRouter } from "./routes/auth.routes.js";
 import { ErrorMiddleware } from "./middlewares/error.middleware.js";
@@ -8,7 +10,13 @@ import { ErrorMiddleware } from "./middlewares/error.middleware.js";
 const app = express();
 
 app.use(helmet());
-app.use(cors());
+app.use(
+  cors({
+    origin: EnvConfig.CORS_ORIGIN, // default "http://localhost:3000"
+    credentials: true, // allow httpOnly auth cookies from the frontend
+  }),
+);
+app.use(cookieParser());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

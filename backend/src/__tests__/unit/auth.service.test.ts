@@ -12,8 +12,14 @@ describe("AuthService - register (Unit)", () => {
   let authService: AuthService;
   let mockUserRepository: {
     findByEmail: jest.MockedFunction<UserRepository["findByEmail"]>;
+    findById: jest.MockedFunction<UserRepository["findById"]>;
+    findByRefreshToken: jest.MockedFunction<
+      UserRepository["findByRefreshToken"]
+    >;
     create: jest.MockedFunction<UserRepository["create"]>;
-    updateRefreshToken: jest.MockedFunction<UserRepository["updateRefreshToken"]>;
+    updateRefreshToken: jest.MockedFunction<
+      UserRepository["updateRefreshToken"]
+    >;
   };
 
   const mockCreatedUser: User = {
@@ -30,11 +36,15 @@ describe("AuthService - register (Unit)", () => {
   beforeEach(() => {
     mockUserRepository = {
       findByEmail: jest.fn<UserRepository["findByEmail"]>(),
+      findById: jest.fn<UserRepository["findById"]>(),
+      findByRefreshToken: jest.fn<UserRepository["findByRefreshToken"]>(),
       create: jest.fn<UserRepository["create"]>(),
       updateRefreshToken: jest.fn<UserRepository["updateRefreshToken"]>(),
     };
 
-    authService = new AuthService(mockUserRepository);
+    authService = new AuthService(
+      mockUserRepository as unknown as UserRepository,
+    );
   });
 
   it("should hash password and create user on valid data", async () => {
@@ -66,10 +76,14 @@ describe("AuthService - register (Unit)", () => {
     );
     expect(isPasswordHashed).toBe(true);
 
-    expect(result).not.toHaveProperty("passwordHash");
-    expect(result).not.toHaveProperty("password");
-    expect(result.id).toBe(mockCreatedUser.id);
-    expect(result.role).toBe("USER");
+    // The user object handed to the controller (for the JSON body)
+    // contains no password and no tokens — tokens go in cookies only.
+    expect(result.user).not.toHaveProperty("passwordHash");
+    expect(result.user).not.toHaveProperty("password");
+    expect(result.user).not.toHaveProperty("accessToken");
+    expect(result.user).not.toHaveProperty("refreshToken");
+    expect(result.user.id).toBe(mockCreatedUser.id);
+    expect(result.user.role).toBe("USER");
   });
 
   it("should throw 409 Conflict if email already exists", async () => {
@@ -130,5 +144,158 @@ describe("AuthService - register (Unit)", () => {
       result.refreshToken,
       expect.any(Date),
     );
+  });
+
+  describe("login", () => {
+    let loginUser: User;
+
+    beforeEach(async () => {
+      loginUser = {
+        ...mockCreatedUser,
+        passwordHash: await bcrypt.hash("password123", 10),
+      };
+      mockUserRepository.updateRefreshToken.mockResolvedValue(loginUser);
+    });
+
+    it("should return user + tokens on valid credentials", async () => {
+      mockUserRepository.findByEmail.mockResolvedValue(loginUser);
+
+      const result = await authService.login({
+        email: "satyam@example.com",
+        password: "password123",
+      });
+
+      expect(result.user).toMatchObject({
+        id: mockCreatedUser.id,
+        username: "satyam",
+        email: "satyam@example.com",
+        role: "USER",
+      });
+      expect(result.user).not.toHaveProperty("passwordHash");
+      expect(typeof result.accessToken).toBe("string");
+      expect(typeof result.refreshToken).toBe("string");
+      expect(mockUserRepository.updateRefreshToken).toHaveBeenCalledWith(
+        mockCreatedUser.id,
+        result.refreshToken,
+        expect.any(Date),
+      );
+    });
+
+    it("should throw 401 for a wrong password", async () => {
+      mockUserRepository.findByEmail.mockResolvedValue(loginUser);
+
+      await expect(
+        authService.login({
+          email: "satyam@example.com",
+          password: "wrong-password",
+        }),
+      ).rejects.toMatchObject({
+        statusCode: 401,
+        message: "Invalid credentials",
+      });
+      expect(mockUserRepository.updateRefreshToken).not.toHaveBeenCalled();
+    });
+
+    it("should throw 401 for an unknown email", async () => {
+      mockUserRepository.findByEmail.mockResolvedValue(null);
+
+      await expect(
+        authService.login({
+          email: "nobody@example.com",
+          password: "password123",
+        }),
+      ).rejects.toMatchObject({
+        statusCode: 401,
+        message: "Invalid credentials",
+      });
+    });
+  });
+
+  describe("refresh", () => {
+    const payload: JwtPayload = {
+      id: mockCreatedUser.id,
+      email: mockCreatedUser.email,
+      role: "USER",
+    };
+
+    it("should issue a new access token for a stored refresh token", async () => {
+      const refreshToken = jwt.sign(payload, EnvConfig.JWT_REFRESH_SECRET, {
+        expiresIn: "7d",
+      });
+      mockUserRepository.findByRefreshToken.mockResolvedValue({
+        ...mockCreatedUser,
+        refreshToken,
+      });
+
+      const result = await authService.refresh(refreshToken);
+
+      expect(mockUserRepository.findByRefreshToken).toHaveBeenCalledWith(
+        refreshToken,
+      );
+      const decoded = jwt.verify(
+        result.accessToken,
+        EnvConfig.JWT_ACCESS_SECRET,
+      ) as JwtPayload;
+      expect(decoded.id).toBe(mockCreatedUser.id);
+      expect(result.user.id).toBe(mockCreatedUser.id);
+    });
+
+    it("should throw 401 when the refresh token is not stored in the DB", async () => {
+      const refreshToken = jwt.sign(payload, EnvConfig.JWT_REFRESH_SECRET, {
+        expiresIn: "7d",
+      });
+      mockUserRepository.findByRefreshToken.mockResolvedValue(null);
+
+      await expect(authService.refresh(refreshToken)).rejects.toMatchObject({
+        statusCode: 401,
+        message: "Invalid or expired refresh token",
+      });
+    });
+
+    it("should throw 401 for an expired refresh token", async () => {
+      const expiredToken = jwt.sign(
+        {
+          ...payload,
+          exp: Math.floor(Date.now() / 1000) - 10,
+        },
+        EnvConfig.JWT_REFRESH_SECRET,
+      );
+      mockUserRepository.findByRefreshToken.mockResolvedValue({
+        ...mockCreatedUser,
+        refreshToken: expiredToken,
+      });
+
+      await expect(
+        authService.refresh(expiredToken),
+      ).rejects.toMatchObject({ statusCode: 401 });
+    });
+
+    it("should throw 401 for a token signed with the wrong secret", async () => {
+      const forged = jwt.sign(payload, "not-the-refresh-secret", {
+        expiresIn: "7d",
+      });
+
+      await expect(authService.refresh(forged)).rejects.toMatchObject({
+        statusCode: 401,
+      });
+      expect(mockUserRepository.findByRefreshToken).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("logout", () => {
+    it("should clear the stored refresh token", async () => {
+      mockUserRepository.updateRefreshToken.mockResolvedValue({
+        ...mockCreatedUser,
+        refreshToken: null,
+      });
+
+      await authService.logout(mockCreatedUser.id);
+
+      expect(mockUserRepository.updateRefreshToken).toHaveBeenCalledWith(
+        mockCreatedUser.id,
+        null,
+        null,
+      );
+    });
   });
 });

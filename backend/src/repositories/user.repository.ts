@@ -15,6 +15,20 @@ export class UserRepository {
     });
   }
 
+  public async findById(id: string): Promise<User | null> {
+    return prisma.user.findUnique({
+      where: { id },
+    });
+  }
+
+  public async findByRefreshToken(
+    refreshToken: string,
+  ): Promise<User | null> {
+    return prisma.user.findFirst({
+      where: { refreshToken },
+    });
+  }
+
   public async create(data: CreateUserData): Promise<User> {
     return prisma.user.create({
       data: {
@@ -26,10 +40,16 @@ export class UserRepository {
     });
   }
 
+  /**
+   * Stores (or clears, when `token` is null) the refresh token.
+   * Expiry is enforced by the JWT `exp` claim inside the token itself
+   * (see AuthService.refresh), so `_expiry` is accepted for call-site
+   * compatibility but not persisted — there is no expiry column.
+   */
   public async updateRefreshToken(
     userId: string,
-    token: string,
-    _expiry?: Date,
+    token: string | null,
+    _expiry?: Date | null,
   ): Promise<User> {
     return prisma.user.update({
       where: { id: userId },
