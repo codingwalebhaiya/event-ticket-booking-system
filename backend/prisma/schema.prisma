@@ -18,6 +18,30 @@ enum Role {
   ADMIN
 }
 
+enum EventStatus {
+  ACTIVE
+  CANCELLED
+  COMPLETED
+  DRAFT
+}
+
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  CREATED
+  PAID
+  FAILED
+  REFUNDED
+}
+
+
+
 model User {
   id            String    @id @default(uuid())
   username      String
@@ -25,13 +49,106 @@ model User {
   passwordHash  String
   role          Role      @default(USER)
   refreshToken  String?   
+  bookings      Bookings[]
+  payments      Payments[]
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
+  @@index([email])
   @@map("users")
+}
+
+model Event {
+  id            String    @id @default(uuid())
+  title          String   @db.VarChar(200)
+  description   String?    @db.Text()
+  venueName     String    @db.VarChar(200)
+  eventDate     DateTime  @db.Timestamp()
+  location      String?    @db.VarChar(200)
+  price         Decimal   @db.Decimal(10,2)
+  totalCapacity Int       @default(0)
+  soldCount     Int       @default(0)
+  status        EventStatus @default(ACTIVE)
+  imageUrl      String?   @db.Text()
+  bookings      Bookings[]
+  tickets      Ticket[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+ @@index([eventDate])
+ @@index([status])
+ @@map("events")
+}
+
+
+model Bookings {
+  id         String   @id @default(uuid())
+  userId     String    @db.Uuid
+  eventId    String    @db.Uuid
+  quantity   Int       @db.Integer
+  totalAmount Decimal  @db.Decimal(10,2)
+  status     BookingStatus @default(PENDING)
+
+// For 10 min hold logic
+  expiresAt  DateTime?     @default(dbgenerated("NOW() + INTERVAL '10 minutes'")) @db.Timestamptz  
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event      Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  tickets    Ticket[]
+  payments   Payments[]
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([userId])
+  @@index([eventId])
+  @@index([status])
+  @@map("bookings")
+}
+
+
+model Ticket {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  booking_id  String    @db.Uuid
+  event_id    String    @db.Uuid
+
+  ticket_code String    @unique @db.VarChar(50)
+  is_used     Boolean   @default(false)
+  used_at     DateTime? @db.Timestamptz
+
+  booking     Booking   @relation(fields: [booking_id], references: [id], onDelete: Cascade)
+  event       Event     @relation(fields: [event_id], references: [id], onDelete: Cascade)
+
+  created_at  DateTime  @default(now()) @db.Timestamptz
+
+  @@index([booking_id])
+  @@index([ticket_code])
+  @@index([event_id])
+  @@map("tickets")
 }
 
 
 
+model Payment {
+  id                  String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  booking_id          String        @db.Uuid
+  user_id             String        @db.Uuid
 
+  razorpay_order_id   String?       @db.VarChar(100)
+  razorpay_payment_id String?       @db.VarChar(100)
+  razorpay_signature  String?       @db.Text
+  transaction_id      String?       @unique @db.VarChar(100)
+
+  amount              Decimal       @db.Decimal(10, 2)
+  payment_method      String?       @db.VarChar(50)
+  payment_status      PaymentStatus @default(created)
+
+  paid_at             DateTime?     @db.Timestamptz
+  created_at          DateTime      @default(now()) @db.Timestamptz
+
+  booking             Booking       @relation(fields: [booking_id], references: [id], onDelete: Cascade)
+  user                User          @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([booking_id])
+  @@index([transaction_id])
+  @@map("payments")
+}
 
