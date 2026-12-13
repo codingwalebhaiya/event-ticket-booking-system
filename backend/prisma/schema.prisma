@@ -43,14 +43,14 @@ enum PaymentStatus {
 
 
 model User {
-  id            String    @id @default(uuid())
+  id            String    @id @default(uuid()) @db.Uuid
   username      String
   email         String    @unique
   passwordHash  String
   role          Role      @default(USER)
   refreshToken  String?   
-  bookings      Bookings[]
-  payments      Payments[]
+  bookings      Booking[]
+  payments      Payment[]
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -59,7 +59,7 @@ model User {
 }
 
 model Event {
-  id            String    @id @default(uuid())
+  id            String    @id @default(uuid()) @db.Uuid
   title          String   @db.VarChar(200)
   description   String?    @db.Text()
   venueName     String    @db.VarChar(200)
@@ -70,7 +70,7 @@ model Event {
   soldCount     Int       @default(0)
   status        EventStatus @default(ACTIVE)
   imageUrl      String?   @db.Text()
-  bookings      Bookings[]
+  bookings      Booking[]
   tickets      Ticket[]
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
@@ -81,8 +81,8 @@ model Event {
 }
 
 
-model Bookings {
-  id         String   @id @default(uuid())
+model Booking {
+  id         String   @id @default(uuid()) @db.Uuid
   userId     String    @db.Uuid
   eventId    String    @db.Uuid
   quantity   Int       @db.Integer
@@ -94,7 +94,7 @@ model Bookings {
   user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   event      Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
   tickets    Ticket[]
-  payments   Payments[]
+  payments   Payment[]
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
@@ -139,7 +139,7 @@ model Payment {
 
   amount              Decimal       @db.Decimal(10, 2)
   payment_method      String?       @db.VarChar(50)
-  payment_status      PaymentStatus @default(created)
+  payment_status      PaymentStatus @default(CREATED)
 
   paid_at             DateTime?     @db.Timestamptz
   created_at          DateTime      @default(now()) @db.Timestamptz

@@ -2,6 +2,8 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import { prisma } from "./lib/prisma.js";
+import { authRouter } from "./routes/auth.routes.js";
+import { ErrorMiddleware } from "./middlewares/error.middleware.js";
 
 const app = express();
 
@@ -9,6 +11,8 @@ app.use(helmet());
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+app.use("/api/auth", authRouter);
 
 app.get("/api/health", (_req, res) => {
   res.status(200).json({
@@ -32,5 +36,7 @@ app.get("/api/health/db", async (_req, res) => {
     });
   }
 });
+
+app.use(ErrorMiddleware.handle);
 
 export default app;
