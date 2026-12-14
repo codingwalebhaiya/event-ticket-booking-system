@@ -1,5 +1,7 @@
 node_modules
 # Keep environment variables out of version control
 .env
+# src/config/.env.ts is source code (EnvConfig), not an env file
+!/src/config/.env.ts
 
 /src/generated/prisma
