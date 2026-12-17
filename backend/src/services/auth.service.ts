@@ -23,7 +23,7 @@ export class AuthService {
   private toPublicUser(user: User): PublicUser {
     return {
       id: user.id,
-      name: user.name,
+      fullName: user.fullName,
       email: user.email,
       role: user.role,
     };
@@ -81,7 +81,7 @@ export class AuthService {
     );
 
     const user = await this.userRepository.create({
-      name: dto.name,
+      fullName: dto.fullName,
       email: dto.email,
       passwordHash,
       role: "USER",

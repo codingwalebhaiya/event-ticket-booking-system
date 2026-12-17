@@ -4,7 +4,7 @@ export type UserRole = "USER" | "ADMIN"
 
 interface AuthUser {
   id: string
-  username: string
+  fullName: string
   email: string
   role: UserRole
 }

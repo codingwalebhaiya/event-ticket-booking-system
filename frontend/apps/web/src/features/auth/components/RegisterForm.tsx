@@ -16,7 +16,7 @@ export default function RegisterForm() {
   } = useForm<RegisterInput>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
-      name: "",
+      fullName: "",
       email: "",
       password: "",
     },
@@ -36,17 +36,17 @@ export default function RegisterForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      {/* name */}
+      {/* fullName */}
       <p className="flex flex-col gap-2">
-        <label htmlFor="name">Name</label>
+        <label htmlFor="fullName">Full Name</label>
         <input
           type="text"
-          id="name"
-          {...register("name")}
+          id="fullName"
+          {...register("fullName")}
           className="rounded-lg border border-gray-300 px-4 py-2"
         />
-        {errors.name && (
-          <span className="text-red-500">{errors.name.message}</span>
+        {errors.fullName && (
+          <span className="text-red-500">{errors.fullName.message}</span>
         )}
       </p>
       {/* email */}

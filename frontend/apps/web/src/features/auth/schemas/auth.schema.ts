@@ -1,11 +1,11 @@
 import { z } from "zod"
 
 export const registerSchema = z.object({
-  name: z
-    .string({ error: "Name is required" })
+  fullName: z
+    .string({ error: "Full name is required" })
     .trim()
-    .min(3, "Name must be at least 3 characters")
-    .max(30, "Name must be at most 30 characters"),
+    .min(3, "Full name must be at least 3 characters")
+    .max(30, "Full name must be at most 30 characters"),
   email: z
     .string({ error: "Email is required" })
     .trim()

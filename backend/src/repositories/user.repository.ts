@@ -2,7 +2,7 @@ import { prisma } from "../config/prisma.js";
 import type { Role, User } from "../generated/prisma/client.js";
 
 export interface CreateUserData {
-  name: string;
+  fullName: string;
   email: string;
   passwordHash: string;
   role: Role;
@@ -30,7 +30,7 @@ export class UserRepository {
   public async create(data: CreateUserData): Promise<User> {
     return prisma.user.create({
       data: {
-        name: data.name,
+        fullName: data.fullName,
         email: data.email,
         passwordHash: data.passwordHash,
         role: data.role,
