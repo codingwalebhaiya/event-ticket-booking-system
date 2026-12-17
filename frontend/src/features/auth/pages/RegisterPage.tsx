@@ -1,14 +1,16 @@
+import AuthShell from "../components/AuthShell"
 import RegisterForm from "../components/RegisterForm"
 
 export default function RegisterPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-10">
-      <div className="space-y-2">
-        <p className="">title="Create an account"</p>
-        <p className="">description="Join us and start discovering events."</p>
-      </div>
-
+    <AuthShell
+      title="Create your account"
+      description="Join Evently to book tickets, save upcoming events, and manage your passes."
+      footerPrompt="Already have an account?"
+      footerActionLabel="Sign in"
+      footerActionTo="/login"
+    >
       <RegisterForm />
-    </main>
+    </AuthShell>
   )
 }
