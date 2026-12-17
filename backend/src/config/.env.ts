@@ -18,6 +18,6 @@ export class EnvConfig {
     process.env.REFRESH_SECRET ??
     "eventhub-dev-refresh-secret";
   public static readonly CORS_ORIGIN: string =
-    process.env.CORS_ORIGIN ?? "http://localhost:3000";
+    process.env.CORS_ORIGIN ?? "http://localhost:5173";
   public static readonly BCRYPT_SALT_ROUNDS: number = 10;
 }

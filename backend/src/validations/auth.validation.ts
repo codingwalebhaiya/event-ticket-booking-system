@@ -2,11 +2,11 @@ import { z } from "zod";
 
 export class AuthValidation {
   public static readonly registerSchema = z.object({
-    name: z
-      .string({ error: "Name is required" })
+    fullName: z
+      .string({ error: "Full Name is required" })
       .trim()
-      .min(3, "Name must be at least 3 characters")
-      .max(30, "Name must be at most 30 characters"),
+      .min(3, "Full Name must be at least 3 characters")
+      .max(50, "Full Name must be at most 50 characters"),
     email: z
       .string({ error: "Email is required" })
       .trim()
