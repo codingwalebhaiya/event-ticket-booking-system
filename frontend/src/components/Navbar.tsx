@@ -6,7 +6,7 @@ function Navbar() {
 
   return (
     <nav>
-      <span>Welcome, {user?.username}</span>
+      <span>Welcome, {user?.fullName}</span>
 
       {user && user?.role === "ADMIN" && (
         <button

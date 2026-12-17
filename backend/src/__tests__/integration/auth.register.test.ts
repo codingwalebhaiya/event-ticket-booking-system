@@ -4,7 +4,7 @@ import { findSetCookie } from "../helpers/cookies.js";
 
 describe("POST /api/auth/register (Integration)", () => {
   const validPayload = {
-    username: "satyam",
+    fullName: "satyam",
     email: "satyam@example.com",
     password: "password123",
   };
@@ -18,7 +18,7 @@ describe("POST /api/auth/register (Integration)", () => {
     expect(response.body.success).toBe(true);
     expect(response.body.message).toBe("User registered");
     expect(response.body.data).toMatchObject({
-      username: "satyam",
+      fullName: "satyam",
       email: "satyam@example.com",
       role: "USER",
     });
@@ -59,7 +59,7 @@ describe("POST /api/auth/register (Integration)", () => {
 
   it("should return 400 for invalid email", async () => {
     const response = await request(app).post("/api/auth/register").send({
-      username: "satyam",
+      fullName: "satyam",
       email: "not-an-email",
       password: "password123",
     });
@@ -70,7 +70,7 @@ describe("POST /api/auth/register (Integration)", () => {
 
   it("should return 400 for short password (<6 chars)", async () => {
     const response = await request(app).post("/api/auth/register").send({
-      username: "satyam",
+      fullName: "satyam",
       email: "satyam@example.com",
       password: "12345",
     });
@@ -79,7 +79,7 @@ describe("POST /api/auth/register (Integration)", () => {
     expect(response.body.success).toBe(false);
   });
 
-  it("should return 400 when username is missing", async () => {
+  it("should return 400 when fullName is missing", async () => {
     const response = await request(app).post("/api/auth/register").send({
       email: "satyam@example.com",
       password: "password123",

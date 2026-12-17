@@ -24,7 +24,7 @@ describe("AuthService - register (Unit)", () => {
 
   const mockCreatedUser: User = {
     id: "11111111-1111-4111-8111-111111111111",
-    username: "satyam",
+    fullName: "satyam",
     email: "satyam@example.com",
     passwordHash: "$2b$10$hashedpasswordplaceholder",
     role: "USER",
@@ -53,7 +53,7 @@ describe("AuthService - register (Unit)", () => {
     mockUserRepository.updateRefreshToken.mockResolvedValue(mockCreatedUser);
 
     const result = await authService.register({
-      username: "satyam",
+      fullName: "satyam",
       email: "satyam@example.com",
       password: "password123",
     });
@@ -65,7 +65,7 @@ describe("AuthService - register (Unit)", () => {
 
     const createCallArg = mockUserRepository.create.mock.calls[0]?.[0];
     expect(createCallArg).toBeDefined();
-    expect(createCallArg?.username).toBe("satyam");
+    expect(createCallArg?.fullName).toBe("satyam");
     expect(createCallArg?.email).toBe("satyam@example.com");
     expect(createCallArg?.role).toBe("USER");
     expect(createCallArg?.passwordHash).not.toBe("password123");
@@ -91,7 +91,7 @@ describe("AuthService - register (Unit)", () => {
 
     await expect(
       authService.register({
-        username: "satyam",
+        fullName: "satyam",
         email: "satyam@example.com",
         password: "password123",
       }),
@@ -102,7 +102,7 @@ describe("AuthService - register (Unit)", () => {
 
     await expect(
       authService.register({
-        username: "satyam",
+        fullName: "satyam",
         email: "satyam@example.com",
         password: "password123",
       }),
@@ -117,7 +117,7 @@ describe("AuthService - register (Unit)", () => {
     mockUserRepository.updateRefreshToken.mockResolvedValue(mockCreatedUser);
 
     const result = await authService.register({
-      username: "satyam",
+      fullName: "satyam",
       email: "satyam@example.com",
       password: "password123",
     });
@@ -265,9 +265,9 @@ describe("AuthService - register (Unit)", () => {
         refreshToken: expiredToken,
       });
 
-      await expect(
-        authService.refresh(expiredToken),
-      ).rejects.toMatchObject({ statusCode: 401 });
+      await expect(authService.refresh(expiredToken)).rejects.toMatchObject({
+        statusCode: 401,
+      });
     });
 
     it("should throw 401 for a token signed with the wrong secret", async () => {

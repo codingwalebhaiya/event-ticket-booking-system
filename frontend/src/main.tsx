@@ -1,9 +1,9 @@
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
-import "@workspace/ui/globals.css"
-import { App } from "./App.tsx"
+import "./index.css"
+import { App } from "./App.js"
 import { ThemeProvider } from "@/components/theme-provider.tsx"
-import { Providers } from "./app/providers.tsx"
+import { Providers } from "./app/providers.js"
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
