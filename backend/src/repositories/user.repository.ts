@@ -2,7 +2,7 @@ import { prisma } from "../config/prisma.js";
 import type { Role, User } from "../generated/prisma/client.js";
 
 export interface CreateUserData {
-  username: string;
+  name: string;
   email: string;
   passwordHash: string;
   role: Role;
@@ -21,9 +21,7 @@ export class UserRepository {
     });
   }
 
-  public async findByRefreshToken(
-    refreshToken: string,
-  ): Promise<User | null> {
+  public async findByRefreshToken(refreshToken: string): Promise<User | null> {
     return prisma.user.findFirst({
       where: { refreshToken },
     });
@@ -32,7 +30,7 @@ export class UserRepository {
   public async create(data: CreateUserData): Promise<User> {
     return prisma.user.create({
       data: {
-        username: data.username,
+        name: data.name,
         email: data.email,
         passwordHash: data.passwordHash,
         role: data.role,

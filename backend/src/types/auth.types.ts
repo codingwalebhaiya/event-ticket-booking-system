@@ -1,7 +1,7 @@
 export type UserRole = "USER" | "ADMIN";
 
 export interface RegisterDto {
-  username: string;
+  name: string;
   email: string;
   password: string;
 }
@@ -23,7 +23,7 @@ export interface JwtPayload {
  */
 export interface PublicUser {
   id: string;
-  username: string;
+  name: string;
   email: string;
   role: UserRole;
 }
@@ -59,7 +59,7 @@ export interface MessageResponse {
 
 export interface UserEntity {
   id: string;
-  username: string;
+  name: string;
   email: string;
   passwordHash: string;
   role: UserRole;

@@ -23,7 +23,7 @@ export class AuthService {
   private toPublicUser(user: User): PublicUser {
     return {
       id: user.id,
-      username: user.username,
+      name: user.name,
       email: user.email,
       role: user.role,
     };
@@ -81,7 +81,7 @@ export class AuthService {
     );
 
     const user = await this.userRepository.create({
-      username: dto.username,
+      name: dto.name,
       email: dto.email,
       passwordHash,
       role: "USER",
@@ -127,8 +127,7 @@ export class AuthService {
       throw new AppError("Invalid or expired refresh token", 401);
     }
 
-    const user =
-      await this.userRepository.findByRefreshToken(refreshToken);
+    const user = await this.userRepository.findByRefreshToken(refreshToken);
     if (!user || user.id !== payload.id) {
       throw new AppError("Invalid or expired refresh token", 401);
     }

@@ -20,16 +20,16 @@ app.use(cookieParser());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-app.use("/api/auth", authRouter);
+app.use("/api/v1/auth", authRouter);
 
-app.get("/api/health", (_req, res) => {
+app.get("/api/v1/health", (_req, res) => {
   res.status(200).json({
     success: true,
     message: "Event Booking API is running",
   });
 });
 
-app.get("/api/health/db", async (_req, res) => {
+app.get("/api/v1/health/db", async (_req, res) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
 
